@@ -69,6 +69,7 @@ class GLPIKey
     protected array $fields = [
         'glpi_apiclients.app_token',
         'glpi_authldaps.rootdn_passwd',
+        'glpi_inventories_v2s_enrollmenttokens.token',
         'glpi_mailcollectors.passwd',
         'glpi_oauthclients.secret',
         'glpi_queuednotifications.body_text',

@@ -3476,6 +3476,39 @@ CREATE TABLE `glpi_interfacetypes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 
+### Dump table glpi_inventories_v2s_enrollmenttokens
+
+DROP TABLE IF EXISTS `glpi_inventories_v2s_enrollmenttokens`;
+CREATE TABLE `glpi_inventories_v2s_enrollmenttokens` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) DEFAULT NULL,
+  `entities_id` int unsigned NOT NULL DEFAULT '0',
+  `is_recursive` tinyint NOT NULL DEFAULT '0',
+  `entities_id_target` int unsigned NOT NULL DEFAULT '0',
+  `token` varchar(255) NOT NULL,
+  `token_hint` varchar(16) NOT NULL DEFAULT '',
+  `status` int NOT NULL DEFAULT '1',
+  `date_expiration` timestamp NULL DEFAULT NULL,
+  `max_uses` int unsigned NOT NULL DEFAULT '0',
+  `use_count` int unsigned NOT NULL DEFAULT '0',
+  `ip_range` varchar(255) DEFAULT NULL,
+  `comment` text,
+  `date_creation` timestamp NULL DEFAULT NULL,
+  `date_mod` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token` (`token`),
+  KEY `token_hint` (`token_hint`),
+  KEY `name` (`name`),
+  KEY `entities_id` (`entities_id`),
+  KEY `is_recursive` (`is_recursive`),
+  KEY `entities_id_target` (`entities_id_target`),
+  KEY `status` (`status`),
+  KEY `date_expiration` (`date_expiration`),
+  KEY `date_creation` (`date_creation`),
+  KEY `date_mod` (`date_mod`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+
+
 ### Dump table glpi_ipaddresses
 
 DROP TABLE IF EXISTS `glpi_ipaddresses`;

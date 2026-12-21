@@ -1,0 +1,125 @@
+{#
+ # ---------------------------------------------------------------------
+ #
+ # GLPI - Gestionnaire Libre de Parc Informatique
+ #
+ # http://glpi-project.org
+ #
+ # @copyright 2015-2026 Teclib' and contributors.
+ # @licence   https://www.gnu.org/licenses/gpl-3.0.html
+ #
+ # ---------------------------------------------------------------------
+ #
+ # LICENSE
+ #
+ # This file is part of GLPI.
+ #
+ # This program is free software: you can redistribute it and/or modify
+ # it under the terms of the GNU General Public License as published by
+ # the Free Software Foundation, either version 3 of the License, or
+ # (at your option) any later version.
+ #
+ # This program is distributed in the hope that it will be useful,
+ # but WITHOUT ANY WARRANTY; without even the implied warranty of
+ # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ # GNU General Public License for more details.
+ #
+ # You should have received a copy of the GNU General Public License
+ # along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ #
+ # ---------------------------------------------------------------------
+ #}
+
+{% extends "generic_show_form.html.twig" %}
+{% import 'components/form/fields_macros.html.twig' as fields %}
+
+{% block form_fields %}
+    {{ fields.textField('name', item.fields['name'], __('Name'), field_options|merge({'maxlength': 255})) }}
+
+    {% if item.isNewItem() %}
+        {{ fields.htmlField(
+            '',
+            '<span class="text-muted">' ~ __('The token will be generated when the item is created.')|e ~ '</span>',
+            __('Token'),
+            field_options
+        ) }}
+    {% else %}
+        {{ fields.passwordField(
+            '_token',
+            token,
+            __('Token'),
+            field_options|merge({
+                'readonly': true,
+                'is_disclosable': true,
+                'clearable': false,
+            })
+        ) }}
+    {% endif %}
+
+    {{ fields.dropdownField(
+        'Entity',
+        'entities_id_target',
+        item.fields['entities_id_target'] ?? session('glpiactive_entity'),
+        __('Target entity'),
+        field_options|merge({
+            'entity': item.isNewItem() ? session('glpiactive_entity') : item.fields['entities_id'],
+            'entity_sons': true,
+        })
+    ) }}
+
+    {% if item.isNewItem() %}
+        {{ fields.dropdownArrayField(
+            'status',
+            item.fields['status'] ?? constant('Glpi\\Inventory\\V2\\EnrollmentToken::STATUS_ACTIVE'),
+            statuses,
+            __('Status'),
+            field_options
+        ) }}
+    {% else %}
+        {{ fields.dropdownArrayField(
+            'status',
+            item.fields['status'],
+            statuses,
+            __('Status'),
+        ) }}
+    {% endif %}
+
+    {{ fields.datetimeField(
+        'date_expiration',
+        item.fields['date_expiration'],
+        __('Expiration date'),
+        field_options
+    ) }}
+
+    {{ fields.numberField(
+        'max_uses',
+        item.fields['max_uses'] ?? 0,
+        __('Maximum number of uses'),
+        field_options|merge({
+            'min': 0,
+            'helper': __('0 means unlimited.'),
+        })
+    ) }}
+
+    {{ fields.textField(
+        'ip_range',
+        item.fields['ip_range'],
+        __('IP range'),
+        field_options|merge({
+            'additional_attributes': {'placeholder': '192.0.2.0/24'},
+            'helper': __('Optional. CIDR notation, IPv4 or IPv6. Leave empty to allow any address.'),
+            'maxlength': 255,
+        })
+    ) }}
+
+    {% if not item.isNewItem() %}
+        {{ fields.htmlField(
+            '',
+            item.fields['use_count'] ~ (item.fields['max_uses'] > 0 ? ' / ' ~ item.fields['max_uses'] : ''),
+            __('Number of uses'),
+            field_options
+        ) }}
+    {% endif %}
+
+    {{ fields.textareaField('comment', item.fields['comment'], _n('Comment', 'Comments', get_plural_number()), field_options) }}
+{% endblock %}

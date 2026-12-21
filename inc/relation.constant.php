@@ -532,6 +532,7 @@ $RELATION = [
         'glpi_imageformats'                => 'entities_id',
         'glpi_imageresolutions'            => 'entities_id',
         '_glpi_infocoms'                   => 'entities_id',
+        'glpi_inventories_v2s_enrollmenttokens' => ['entities_id', 'entities_id_target'],
         'glpi_ipaddresses'                 => 'entities_id',
         'glpi_ipnetworks'                  => 'entities_id',
         '_glpi_items_devicebatteries'      => 'entities_id',

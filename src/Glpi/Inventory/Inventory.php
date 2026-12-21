@@ -75,6 +75,7 @@ use Glpi\Inventory\MainAsset\Itemtype;
 use Glpi\Inventory\MainAsset\MainAsset;
 use Glpi\Inventory\MainAsset\NetworkEquipment;
 use Glpi\Inventory\MainAsset\Unmanaged;
+use Glpi\Inventory\V2\EnrollmentToken;
 use Lockedfield;
 use Log;
 use RecursiveDirectoryIterator;
@@ -595,6 +596,9 @@ class Inventory
             RefusedEquipment::class,
             SNMPCredential::class,
         ];
+        if (EnrollmentToken::canView()) {
+            $classes[] = EnrollmentToken::class;
+        }
         $links = [];
         foreach ($classes as $class) {
             $label = \htmlescape($class::getTypeName(Session::getPluralNumber()));
@@ -660,6 +664,19 @@ class Inventory
                     'search' => '/front/snmpcredential.php',
                 ] + $links,
                 'lists_itemtype' => SNMPCredential::class,
+            ];
+        }
+
+        if (EnrollmentToken::canView()) {
+            $menu['options'][EnrollmentToken::class] = [
+                'icon'  => EnrollmentToken::getIcon(),
+                'title' => EnrollmentToken::getTypeName(Session::getPluralNumber()),
+                'page'  => EnrollmentToken::getSearchURL(false),
+                'links' => [
+                    'add'    => EnrollmentToken::getFormURL(false),
+                    'search' => EnrollmentToken::getSearchURL(false),
+                ] + $links,
+                'lists_itemtype' => EnrollmentToken::class,
             ];
         }
 

@@ -41,6 +41,7 @@ use Glpi\Form\AnswersSet;
 use Glpi\Form\Form;
 use Glpi\Inventory\Conf;
 use Glpi\Inventory\Inventory;
+use Glpi\Inventory\V2\EnrollmentToken;
 use Glpi\Marketplace\Controller;
 use Glpi\RichText\UserMention;
 use Glpi\Socket;
@@ -2137,6 +2138,7 @@ $empty_data_builder = new class {
         $ADDTODISPLAYPREF['USBVendor'] = [10, 11];
         $ADDTODISPLAYPREF['PCIVendor'] = [10, 11];
         $ADDTODISPLAYPREF['Agent'] = [2, 4, 10, 8, 11, 6, 15];
+        $ADDTODISPLAYPREF[EnrollmentToken::class] = [80, 3, 4, 5, 6, 7, 8, 9];
         $ADDTODISPLAYPREF['Database'] = [2, 3, 6, 9, 10];
         $ADDTODISPLAYPREF[Socket::class] = [5, 6, 9, 8, 7];
         $ADDTODISPLAYPREF['Cable'] = [4, 31, 6, 15, 24, 8, 10, 13, 14];
