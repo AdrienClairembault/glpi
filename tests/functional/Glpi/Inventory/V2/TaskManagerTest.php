@@ -40,6 +40,7 @@ use Glpi\Inventory\V2\AgentAuthenticationException;
 use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentManager;
 use Glpi\Inventory\V2\EnrollmentToken;
+use Glpi\Inventory\V2\Policy;
 use Glpi\Inventory\V2\TaskManager;
 use Glpi\Inventory\V2\TaskResultException;
 use Glpi\Tests\InventoryTestCase;
@@ -95,9 +96,41 @@ final class TaskManagerTest extends InventoryTestCase
 
     public function testGetTasks(): void
     {
-        $tasks = (new TaskManager())->getTasks($this->enroll('device-1'));
+        $enrolled = $this->enroll('device-1');
+        $manager = new TaskManager();
 
-        $this->assertSame('[{"type":"inventory","config":{}}]', json_encode($tasks));
+        // No policy: inventory only
+        $this->assertSame('[{"type":"inventory","config":{}}]', json_encode($manager->getTasks($enrolled)));
+
+        // A query task for each policy, ordered by ID
+        $this->login();
+        $firewall = $this->createItem(Policy::class, ['name' => 'Firewall', 'query' => "SELECT 1\nFROM firewall;"]);
+        $encryption = $this->createItem(Policy::class, ['name' => 'Encryption', 'query' => 'SELECT 1 FROM disk;']);
+        $this->logOut();
+
+        $this->assertSame(
+            [
+                ['type' => 'inventory', 'config' => []],
+                ['type' => 'query', 'config' => ['id' => $firewall->getID(), 'name' => 'Firewall', 'query' => "SELECT 1\nFROM firewall;"]],
+                ['type' => 'query', 'config' => ['id' => $encryption->getID(), 'name' => 'Encryption', 'query' => 'SELECT 1 FROM disk;']],
+            ],
+            json_decode(json_encode($manager->getTasks($enrolled)), true)
+        );
+
+        // Deleted policies are not run anymore
+        $this->assertTrue($firewall->delete(['id' => $firewall->getID()], true));
+        $tasks = $manager->getTasks($enrolled);
+        $this->assertCount(2, $tasks);
+        $this->assertSame(['id' => $encryption->getID(), 'name' => 'Encryption', 'query' => 'SELECT 1 FROM disk;'], $tasks[1]['config']);
+    }
+
+    public function testQueryResultIsNotAvailableYet(): void
+    {
+        $enrolled = $this->enroll('device-1');
+
+        $this->expectException(TaskResultException::class);
+        $this->expectExceptionMessage('Task "query" is not available.');
+        (new TaskManager())->handleResult($enrolled, 'query', new stdClass(), null);
     }
 
     public function testInventory(): void

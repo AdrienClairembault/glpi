@@ -53,21 +53,42 @@ use function Safe\ini_get;
 final class TaskManager
 {
     public const TASK_INVENTORY = 'inventory';
+    public const TASK_QUERY = 'query';
 
     /**
-     * Get the tasks the agent has to run.
+     * Get the tasks the agent has to run: the inventory, then a query for each policy.
      *
-     * @return array<int, array{type: string, config: stdClass}>
+     * @return array<int, array{type: string, config: stdClass|array{id: int, name: string, query: string}}>
      */
     public function getTasks(EnrolledAgent $enrolled): array
     {
-        return [
+        global $DB;
+
+        $tasks = [
             [
                 'type'   => self::TASK_INVENTORY,
                 // No specific configuration yet. An object is used, to be encoded as `{}` in JSON.
                 'config' => new stdClass(),
             ],
         ];
+
+        $policies = $DB->request([
+            'SELECT' => ['id', 'name', 'query'],
+            'FROM'   => Policy::getTable(),
+            'ORDER'  => 'id',
+        ]);
+        foreach ($policies as $policy) {
+            $tasks[] = [
+                'type'   => self::TASK_QUERY,
+                'config' => [
+                    'id'    => (int) $policy['id'],
+                    'name'  => (string) $policy['name'],
+                    'query' => (string) $policy['query'],
+                ],
+            ];
+        }
+
+        return $tasks;
     }
 
     /**

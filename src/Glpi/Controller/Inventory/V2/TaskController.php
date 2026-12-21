@@ -65,7 +65,10 @@ use function Safe\json_decode;
  * Both require the `Authorization: Bearer <inventory token>` header, the token being the one received on enrollment.
  *
  * `GET /Inventory/V2/Tasks`:
- *  - `200`: `{"tasks": [{"type": "inventory", "config": {}}]}`.
+ *  - `200`: `{"tasks": [<task>, ...]}`, each task being `{"type": "<task type>", "config": <task configuration>}`:
+ *    - first, the inventory task: `{"type": "inventory", "config": {}}`;
+ *    - then, a query task for each policy, ordered by policy ID:
+ *      `{"type": "query", "config": {"id": <policy ID>, "name": "<policy name>", "query": "<SQL query>"}}`.
  *
  * `POST /Inventory/V2/TaskResult`, with a JSON body `{"task": "<task type>", "result": <task result>}`.
  * For the `inventory` task, the result is the inventory, in the format accepted by the `/Inventory` endpoint;

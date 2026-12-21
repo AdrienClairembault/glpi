@@ -44,6 +44,7 @@ use Glpi\Http\SessionManager;
 use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentManager;
 use Glpi\Inventory\V2\EnrollmentToken;
+use Glpi\Inventory\V2\Policy;
 use Glpi\Kernel\Listener\ControllerListener\FirewallStrategyListener;
 use Glpi\Tests\InventoryTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -169,6 +170,39 @@ final class TaskControllerTest extends InventoryTestCase
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('application/json', $response->headers->get('Content-Type'));
         $this->assertSame('{"tasks":[{"type":"inventory","config":{}}]}', $response->getContent());
+    }
+
+    public function testGetTasksWithPolicies(): void
+    {
+        $token = $this->enroll('device-1');
+        $this->login();
+        $policy = $this->createItem(Policy::class, [
+            'name'  => 'Firewall <main>',
+            'query' => "SELECT 1\nFROM firewall\nWHERE name = 'main' AND path = '/etc/é';",
+        ]);
+        $this->logOut();
+
+        $response = $this->getTasks('Bearer ' . $token);
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(
+            [
+                'tasks' => [
+                    ['type' => 'inventory', 'config' => []],
+                    [
+                        'type'   => 'query',
+                        'config' => [
+                            'id'    => $policy->getID(),
+                            'name'  => 'Firewall <main>',
+                            'query' => "SELECT 1\nFROM firewall\nWHERE name = 'main' AND path = '/etc/é';",
+                        ],
+                    ],
+                ],
+            ],
+            $this->getJson($response)
+        );
+        // The inventory configuration is still an object
+        $this->assertStringStartsWith('{"tasks":[{"type":"inventory","config":{}},', (string) $response->getContent());
     }
 
     /**
