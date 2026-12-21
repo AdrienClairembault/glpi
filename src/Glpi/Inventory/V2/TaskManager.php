@@ -35,6 +35,7 @@
 namespace Glpi\Inventory\V2;
 
 use Agent;
+use CommonDBTM;
 use Exception;
 use Glpi\Controller\InventoryController;
 use Glpi\Inventory\Inventory;
@@ -46,6 +47,7 @@ use Throwable;
 use Toolbox;
 
 use function Safe\ini_get;
+use function Safe\json_encode;
 
 /**
  * Tasks of enrolled agents.
@@ -104,8 +106,101 @@ final class TaskManager
     {
         match ($task) {
             self::TASK_INVENTORY => $this->handleInventoryResult($enrolled, $result, $client_ip),
+            self::TASK_QUERY     => $this->handleQueryResult($enrolled, $result),
             default              => throw new TaskResultException(sprintf('Task "%s" is not available.', $task), true),
         };
+    }
+
+    /**
+     * Store the result of a policy query, on the asset the agent is linked to.
+     *
+     * The result is `{"id": <policy ID>, "rows": [{"<column>": <value>, ...}, ...]}`,
+     * or `{"id": <policy ID>, "error": "<message>"}` if the query failed on the device.
+     *
+     * @throws TaskResultException
+     */
+    private function handleQueryResult(EnrolledAgent $enrolled, mixed $data): void
+    {
+        if (!$data instanceof stdClass) {
+            throw new TaskResultException('The query result must be a JSON object.', true);
+        }
+        if (!is_int($data->id ?? null)) {
+            throw new TaskResultException('The query result must contain the policy "id".', true);
+        }
+        if (property_exists($data, 'rows') === property_exists($data, 'error')) {
+            throw new TaskResultException('The query result must contain either "rows" or "error".', true);
+        }
+
+        $policy = Policy::getById($data->id);
+        if (!$policy instanceof Policy) {
+            throw new TaskResultException(sprintf('Policy %d does not exist.', $data->id), true);
+        }
+
+        $asset = $this->getAsset($enrolled);
+        if ($asset === null) {
+            throw new TaskResultException('No asset is linked to this agent yet: an inventory must be sent first.', true);
+        }
+
+        if (property_exists($data, 'error')) {
+            if (!is_string($data->error) || trim($data->error) === '') {
+                throw new TaskResultException('The query "error" must be a non-empty string.', true);
+            }
+            if (strlen($data->error) > PolicyResult::ERROR_MAX_LENGTH) {
+                throw new TaskResultException(
+                    sprintf('The query "error" must not exceed %d bytes.', PolicyResult::ERROR_MAX_LENGTH),
+                    true
+                );
+            }
+            PolicyResult::store($policy, $asset, null, $data->error);
+            return;
+        }
+
+        if (!is_array($data->rows) || !array_is_list($data->rows)) {
+            throw new TaskResultException('The query "rows" must be a list of objects.', true);
+        }
+        foreach ($data->rows as $row) {
+            if (!$row instanceof stdClass) {
+                throw new TaskResultException('The query "rows" must be a list of objects.', true);
+            }
+            foreach (get_object_vars($row) as $value) {
+                if ($value !== null && !is_scalar($value)) {
+                    throw new TaskResultException(
+                        'The query rows values must be strings, numbers, booleans or null.',
+                        true
+                    );
+                }
+            }
+        }
+
+        $rows = json_encode($data->rows, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
+        if (strlen($rows) > PolicyResult::ROWS_MAX_SIZE) {
+            throw new TaskResultException(
+                sprintf('The query "rows" must not exceed %d bytes once encoded in JSON.', PolicyResult::ROWS_MAX_SIZE),
+                true
+            );
+        }
+
+        PolicyResult::store($policy, $asset, $rows, null);
+    }
+
+    /**
+     * Get the asset the enrolled agent is linked to, through the agent created by its inventory.
+     */
+    private function getAsset(EnrolledAgent $enrolled): ?CommonDBTM
+    {
+        global $CFG_GLPI;
+
+        $agent = Agent::getById((int) $enrolled->fields['agents_id']);
+        if (!$agent instanceof Agent || !in_array($agent->fields['itemtype'], $CFG_GLPI['agent_types'], true)) {
+            return null;
+        }
+
+        $asset = getItemForItemtype($agent->fields['itemtype']);
+        if (!$asset instanceof CommonDBTM || !$asset->getFromDB((int) $agent->fields['items_id'])) {
+            return null;
+        }
+
+        return $asset;
     }
 
     /**

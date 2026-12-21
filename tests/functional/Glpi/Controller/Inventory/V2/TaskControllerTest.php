@@ -45,6 +45,7 @@ use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentManager;
 use Glpi\Inventory\V2\EnrollmentToken;
 use Glpi\Inventory\V2\Policy;
+use Glpi\Inventory\V2\PolicyResult;
 use Glpi\Kernel\Listener\ControllerListener\FirewallStrategyListener;
 use Glpi\Tests\InventoryTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -265,6 +266,37 @@ final class TaskControllerTest extends InventoryTestCase
         $enrolled = new EnrolledAgent();
         $this->assertTrue($enrolled->getFromDBByCrit(['deviceid' => 'device-1']));
         $this->assertSame($agent->getID(), $enrolled->fields['agents_id']);
+    }
+
+    public function testQueryResult(): void
+    {
+        $token = $this->enroll('device-1');
+        $this->login();
+        $policy = $this->createItem(Policy::class, ['name' => 'Encryption', 'query' => 'SELECT 1;']);
+        $this->logOut();
+        $body = json_encode(['task' => 'query', 'result' => ['id' => $policy->getID(), 'rows' => [['encrypted' => 1]]]]);
+
+        // An inventory must have been sent first
+        $this->assertError(
+            $this->sendResult('Bearer ' . $token, $body),
+            Response::HTTP_BAD_REQUEST,
+            'No asset is linked to this agent yet: an inventory must be sent first.'
+        );
+
+        $this->assertSame(Response::HTTP_OK, $this->sendResult('Bearer ' . $token, self::getResultBody('device-1', 'pc-1'))->getStatusCode());
+        $response = $this->sendResult('Bearer ' . $token, gzencode($body), 'gzip');
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertSame(['status' => 'ok'], $this->getJson($response));
+        $computer = new Computer();
+        $this->assertTrue($computer->getFromDBByCrit(['name' => 'pc-1']));
+        $result = new PolicyResult();
+        $this->assertTrue($result->getFromDBByCrit([
+            Policy::getForeignKeyField() => $policy->getID(),
+            'itemtype'                   => Computer::class,
+            'items_id'                   => $computer->getID(),
+        ]));
+        $this->assertSame('[{"encrypted":1}]', $result->fields['result']);
     }
 
     public function testTaskResultOfAnotherDevice(): void

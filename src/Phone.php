@@ -40,6 +40,7 @@ use Glpi\Features\AssignableItemInterface;
 use Glpi\Features\Clonable;
 use Glpi\Features\Inventoriable;
 use Glpi\Features\StateInterface;
+use Glpi\Inventory\V2\PolicyResult;
 use Glpi\Socket;
 
 /**
@@ -140,6 +141,7 @@ class Phone extends CommonDBTM implements AssignableItemInterface, StateInterfac
         $this->addStandardTab(Contract_Item::class, $ong, $options);
         $this->addStandardTab(Document_Item::class, $ong, $options);
         $this->addStandardTab(ItemAntivirus::class, $ong, $options);
+        $this->addStandardTab(PolicyResult::class, $ong, $options);
         $this->addStandardTab(KnowbaseItem_Item::class, $ong, $options);
         $this->addStandardTab(Item_Ticket::class, $ong, $options);
         $this->addStandardTab(Item_Problem::class, $ong, $options);

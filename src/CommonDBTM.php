@@ -48,6 +48,7 @@ use Glpi\Features\AssignableItem;
 use Glpi\Features\CacheableListInterface;
 use Glpi\Features\Clonable;
 use Glpi\Features\DCBreadcrumbInterface;
+use Glpi\Inventory\V2\PolicyResult;
 use Glpi\Locale\LanguageRegistry;
 use Glpi\Plugin\Hooks;
 use Glpi\RichText\RichText;
@@ -1186,6 +1187,7 @@ class CommonDBTM extends CommonGLPI
             // specific case, see above Item_Ticket::class             => $CFG_GLPI['ticket_types'],
             KnowbaseItem_Item::class       => $CFG_GLPI['kb_types'],
             NetworkPort::class             => $CFG_GLPI['networkport_types'],
+            PolicyResult::class            => $CFG_GLPI['agent_types'],
             ReservationItem::class         => $CFG_GLPI['reservation_types'],
             Socket::class                   => $CFG_GLPI['socket_types'],
             VObject::class                 => $CFG_GLPI['planning_types'],

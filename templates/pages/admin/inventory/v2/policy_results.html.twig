@@ -1,0 +1,88 @@
+{#
+ # ---------------------------------------------------------------------
+ #
+ # GLPI - Gestionnaire Libre de Parc Informatique
+ #
+ # http://glpi-project.org
+ #
+ # @copyright 2015-2026 Teclib' and contributors.
+ # @licence   https://www.gnu.org/licenses/gpl-3.0.html
+ #
+ # ---------------------------------------------------------------------
+ #
+ # LICENSE
+ #
+ # This file is part of GLPI.
+ #
+ # This program is free software: you can redistribute it and/or modify
+ # it under the terms of the GNU General Public License as published by
+ # the Free Software Foundation, either version 3 of the License, or
+ # (at your option) any later version.
+ #
+ # This program is distributed in the hope that it will be useful,
+ # but WITHOUT ANY WARRANTY; without even the implied warranty of
+ # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ # GNU General Public License for more details.
+ #
+ # You should have received a copy of the GNU General Public License
+ # along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ #
+ # ---------------------------------------------------------------------
+ #}
+
+<div class="policy-results">
+    {% if results is empty %}
+        <div class="alert alert-info">{{ __('No policy result received yet.') }}</div>
+    {% endif %}
+
+    {% for result in results %}
+        <div class="card mb-3" data-glpi-policy-result>
+            <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                <i class="{{ policy_icon }}" aria-hidden="true"></i>
+                <a href="{{ result.policy_url }}" class="card-title mb-0">{{ result.policy_name }}</a>
+                {% if result.error is not null %}
+                    <span class="badge bg-red-lt">{{ __('Error') }}</span>
+                {% else %}
+                    <span class="badge bg-blue-lt">
+                        {{ _n('%d row', '%d rows', result.rows|length)|format(result.rows|length) }}
+                    </span>
+                {% endif %}
+                <span class="ms-auto text-muted">
+                    {{ __('Last result: %s')|format(result.date|formatted_datetime) }}
+                </span>
+            </div>
+            {% if result.error is not null %}
+                <div class="card-body">
+                    <pre class="mb-0 text-danger text-wrap">{{ result.error }}</pre>
+                </div>
+            {% elseif result.rows is not empty %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped card-table mb-0">
+                        <thead>
+                            <tr>
+                                {% for column in result.columns %}
+                                    <th>{{ column }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in result.rows %}
+                                <tr>
+                                    {% for cell in row %}
+                                        <td>
+                                            {% if cell is null %}
+                                                <span class="text-muted fst-italic">NULL</span>
+                                            {% else %}
+                                                {{ cell }}
+                                            {% endif %}
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>

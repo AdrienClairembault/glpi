@@ -101,6 +101,13 @@ final class Policy extends CommonDBTM
         return static::canUpdate();
     }
 
+    public function cleanDBonPurge()
+    {
+        global $DB;
+
+        $DB->delete(PolicyResult::getTable(), [self::getForeignKeyField() => $this->getID()]);
+    }
+
     public function defineTabs($options = [])
     {
         $tabs = [];

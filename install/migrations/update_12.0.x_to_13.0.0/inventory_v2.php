@@ -114,6 +114,25 @@ if (!$DB->tableExists('glpi_inventories_v2s_policies')) {
     $DB->doQuery($query);
 }
 
+if (!$DB->tableExists('glpi_inventories_v2s_policyresults')) {
+    $query = "CREATE TABLE `glpi_inventories_v2s_policyresults` (
+        `id` int {$default_key_sign} NOT NULL AUTO_INCREMENT,
+        `inventories_v2s_policies_id` int {$default_key_sign} NOT NULL DEFAULT '0',
+        `itemtype` varchar(255) NOT NULL,
+        `items_id` int {$default_key_sign} NOT NULL DEFAULT '0',
+        `result` mediumtext,
+        `error` text,
+        `date_creation` timestamp NULL DEFAULT NULL,
+        `date_mod` timestamp NULL DEFAULT NULL,
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `unicity` (`inventories_v2s_policies_id`,`itemtype`,`items_id`),
+        KEY `item` (`itemtype`,`items_id`),
+        KEY `date_creation` (`date_creation`),
+        KEY `date_mod` (`date_mod`)
+      ) ENGINE=InnoDB DEFAULT CHARSET={$default_charset} COLLATE={$default_collation} ROW_FORMAT=DYNAMIC";
+    $DB->doQuery($query);
+}
+
 $ADDTODISPLAYPREF[EnrollmentToken::class] = [80, 3, 4, 5, 6, 7, 8, 9];
 $ADDTODISPLAYPREF[EnrolledAgent::class] = [6, 3, 4, 5, 121];
 $ADDTODISPLAYPREF[Policy::class] = [3, 16, 19];

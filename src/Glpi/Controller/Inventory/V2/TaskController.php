@@ -73,6 +73,9 @@ use function Safe\json_decode;
  * `POST /Inventory/V2/TaskResult`, with a JSON body `{"task": "<task type>", "result": <task result>}`.
  * For the `inventory` task, the result is the inventory, in the format accepted by the `/Inventory` endpoint;
  * its `deviceid` must be the one of the enrolled agent.
+ * For the `query` task, the result is `{"id": <policy ID>, "rows": [{"<column>": <value>, ...}, ...]}`,
+ * or `{"id": <policy ID>, "error": "<message>"}` if the query failed; values must be scalars or null.
+ * It replaces the previous result of the policy, on the asset the agent is linked to (an inventory must have been sent first).
  * The body can be compressed, using the `Content-Encoding` header (`gzip`, `deflate`, or `br` if the PHP Brotli
  * extension is installed).
  *  - `200`: `{"status": "ok"}`;

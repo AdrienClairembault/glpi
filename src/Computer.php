@@ -41,6 +41,7 @@ use Glpi\Features\DCBreadcrumb;
 use Glpi\Features\DCBreadcrumbInterface;
 use Glpi\Features\Inventoriable;
 use Glpi\Features\StateInterface;
+use Glpi\Inventory\V2\PolicyResult;
 use Glpi\Socket;
 
 /**
@@ -156,6 +157,7 @@ class Computer extends CommonDBTM implements AssignableItemInterface, DCBreadcru
          ->addStandardTab(Document_Item::class, $ong, $options)
          ->addStandardTab(ItemVirtualMachine::class, $ong, $options)
          ->addStandardTab(ItemAntivirus::class, $ong, $options)
+         ->addStandardTab(PolicyResult::class, $ong, $options)
          ->addStandardTab(KnowbaseItem_Item::class, $ong, $options)
          ->addStandardTab(Item_Ticket::class, $ong, $options)
          ->addStandardTab(Item_Problem::class, $ong, $options)

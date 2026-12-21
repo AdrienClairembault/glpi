@@ -35,6 +35,7 @@
 
 use Glpi\Asset\Asset_PeripheralAsset;
 use Glpi\CalDAV\Contracts\CalDAVCompatibleItemInterface;
+use Glpi\Inventory\V2\PolicyResult;
 use Glpi\Socket;
 
 /**
@@ -718,6 +719,10 @@ $RELATION = [
 
     'glpi_inventories_v2s_enrollmenttokens' => [
         'glpi_inventories_v2s_enrolledagents' => 'inventories_v2s_enrollmenttokens_id',
+    ],
+
+    'glpi_inventories_v2s_policies' => [
+        '_glpi_inventories_v2s_policyresults' => 'inventories_v2s_policies_id',
     ],
 
     'glpi_ipaddresses' => [
@@ -1732,6 +1737,7 @@ $polymorphic_types_mapping = [
     ItemVirtualMachine::class      => $CFG_GLPI['itemvirtualmachines_types'],
     KnowbaseItem_Item::class       => $CFG_GLPI['kb_types'],
     NetworkPort::class             => $CFG_GLPI['networkport_types'],
+    PolicyResult::class            => $CFG_GLPI['agent_types'],
     ReservationItem::class         => $CFG_GLPI['reservation_types'],
     Socket::class                  => $CFG_GLPI['socket_types'],
 ];

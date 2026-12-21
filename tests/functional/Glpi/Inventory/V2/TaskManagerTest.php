@@ -41,6 +41,7 @@ use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentManager;
 use Glpi\Inventory\V2\EnrollmentToken;
 use Glpi\Inventory\V2\Policy;
+use Glpi\Inventory\V2\PolicyResult;
 use Glpi\Inventory\V2\TaskManager;
 use Glpi\Inventory\V2\TaskResultException;
 use Glpi\Tests\InventoryTestCase;
@@ -124,13 +125,170 @@ final class TaskManagerTest extends InventoryTestCase
         $this->assertSame(['id' => $encryption->getID(), 'name' => 'Encryption', 'query' => 'SELECT 1 FROM disk;'], $tasks[1]['config']);
     }
 
-    public function testQueryResultIsNotAvailableYet(): void
+    /**
+     * Enroll a device and send its first inventory, so that it is linked to an asset.
+     *
+     * @return array{EnrolledAgent, Computer}
+     */
+    private function enrollAndInventory(string $deviceid, string $name): array
+    {
+        $enrolled = $this->enroll($deviceid);
+        (new TaskManager())->handleResult($enrolled, 'inventory', self::getInventory($deviceid, $name), null);
+        $this->assertTrue($enrolled->getFromDB($enrolled->getID()));
+
+        $computer = new Computer();
+        $this->assertTrue($computer->getFromDBByCrit(['name' => $name]));
+
+        return [$enrolled, $computer];
+    }
+
+    private function createPolicy(string $name): Policy
+    {
+        $this->login();
+        $policy = $this->createItem(Policy::class, ['name' => $name, 'query' => 'SELECT 1;']);
+        $this->logOut();
+        $this->assertInstanceOf(Policy::class, $policy);
+
+        return $policy;
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private static function toObject(array $result): stdClass
+    {
+        $object = json_decode(json_encode($result));
+        assert($object instanceof stdClass);
+
+        return $object;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function getStoredResults(Policy $policy): array
+    {
+        global $DB;
+
+        return iterator_to_array($DB->request([
+            'FROM'  => PolicyResult::getTable(),
+            'WHERE' => [Policy::getForeignKeyField() => $policy->getID()],
+            'ORDER' => 'id',
+        ]), false);
+    }
+
+    public function testQueryResult(): void
+    {
+        [$enrolled, $computer] = $this->enrollAndInventory('device-1', 'pc-1');
+        $policy = $this->createPolicy('Encryption');
+        $manager = new TaskManager();
+
+        $rows = [['volume' => 'C:', 'encrypted' => 1, 'ratio' => 0.5, 'locked' => false, 'label' => null], ['volume' => 'D:']];
+        $manager->handleResult($enrolled, 'query', self::toObject(['id' => $policy->getID(), 'rows' => $rows]), null);
+
+        $results = $this->getStoredResults($policy);
+        $this->assertCount(1, $results);
+        $this->assertSame(Computer::class, $results[0]['itemtype']);
+        $this->assertSame($computer->getID(), $results[0]['items_id']);
+        $this->assertSame(
+            '[{"volume":"C:","encrypted":1,"ratio":0.5,"locked":false,"label":null},{"volume":"D:"}]',
+            $results[0]['result']
+        );
+        $this->assertNull($results[0]['error']);
+
+        // Each result replaces the previous one
+        $manager->handleResult($enrolled, 'query', self::toObject(['id' => $policy->getID(), 'error' => 'no such table: disks']), null);
+        $results = $this->getStoredResults($policy);
+        $this->assertCount(1, $results);
+        $this->assertNull($results[0]['result']);
+        $this->assertSame('no such table: disks', $results[0]['error']);
+
+        $manager->handleResult($enrolled, 'query', self::toObject(['id' => $policy->getID(), 'rows' => []]), null);
+        $results = $this->getStoredResults($policy);
+        $this->assertCount(1, $results);
+        $this->assertSame('[]', $results[0]['result']);
+        $this->assertNull($results[0]['error']);
+
+        // Results are stored per asset and per policy
+        [$other_enrolled, $other_computer] = $this->enrollAndInventory('device-2', 'pc-2');
+        $other_policy = $this->createPolicy('Firewall');
+        $manager->handleResult($other_enrolled, 'query', self::toObject(['id' => $policy->getID(), 'rows' => [['a' => 'b']]]), null);
+        $manager->handleResult($enrolled, 'query', self::toObject(['id' => $other_policy->getID(), 'rows' => []]), null);
+
+        $results = $this->getStoredResults($policy);
+        $this->assertCount(2, $results);
+        $this->assertSame(['[]', '[{"a":"b"}]'], array_column($results, 'result'));
+        $this->assertSame([$computer->getID(), $other_computer->getID()], array_column($results, 'items_id'));
+        $this->assertCount(1, $this->getStoredResults($other_policy));
+    }
+
+    public function testQueryResultRequiresAnAsset(): void
     {
         $enrolled = $this->enroll('device-1');
+        $policy = $this->createPolicy('Encryption');
 
-        $this->expectException(TaskResultException::class);
-        $this->expectExceptionMessage('Task "query" is not available.');
-        (new TaskManager())->handleResult($enrolled, 'query', new stdClass(), null);
+        try {
+            (new TaskManager())->handleResult($enrolled, 'query', self::toObject(['id' => $policy->getID(), 'rows' => []]), null);
+            $this->fail('The result should have been refused.');
+        } catch (TaskResultException $e) {
+            $this->assertTrue($e->isClientError());
+            $this->assertSame('No asset is linked to this agent yet: an inventory must be sent first.', $e->getMessage());
+        }
+
+        $this->assertSame([], $this->getStoredResults($policy));
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
+    public static function invalidQueryResultProvider(): iterable
+    {
+        $rows_error = 'The query "rows" must be a list of objects.';
+        $values_error = 'The query rows values must be strings, numbers, booleans or null.';
+
+        yield 'not an object' => [[], 'The query result must be a JSON object.'];
+        yield 'no id' => [['rows' => []], 'The query result must contain the policy "id".'];
+        yield 'string id' => [['id' => '1', 'rows' => []], 'The query result must contain the policy "id".'];
+        yield 'rows and error' => [['id' => '{policy}', 'rows' => [], 'error' => 'failed'], 'The query result must contain either "rows" or "error".'];
+        yield 'no rows nor error' => [['id' => '{policy}'], 'The query result must contain either "rows" or "error".'];
+        yield 'unknown policy' => [['id' => 999999, 'rows' => []], 'Policy 999999 does not exist.'];
+        yield 'rows object' => [['id' => '{policy}', 'rows' => ['a' => ['b' => 1]]], $rows_error];
+        yield 'rows string' => [['id' => '{policy}', 'rows' => 'a'], $rows_error];
+        yield 'row not an object' => [['id' => '{policy}', 'rows' => [['b' => 1], 'c']], $rows_error];
+        yield 'nested array value' => [['id' => '{policy}', 'rows' => [['b' => [1, 2]]]], $values_error];
+        yield 'nested object value' => [['id' => '{policy}', 'rows' => [['b' => ['c' => 1]]]], $values_error];
+        yield 'empty error' => [['id' => '{policy}', 'error' => ' '], 'The query "error" must be a non-empty string.'];
+        yield 'non string error' => [['id' => '{policy}', 'error' => 42], 'The query "error" must be a non-empty string.'];
+        yield 'error too long' => [
+            ['id' => '{policy}', 'error' => str_repeat('a', PolicyResult::ERROR_MAX_LENGTH + 1)],
+            'The query "error" must not exceed 65535 bytes.',
+        ];
+        yield 'rows too large' => [
+            ['id' => '{policy}', 'rows' => [['a' => str_repeat('a', PolicyResult::ROWS_MAX_SIZE)]]],
+            'The query "rows" must not exceed 1048576 bytes once encoded in JSON.',
+        ];
+    }
+
+    #[DataProvider('invalidQueryResultProvider')]
+    public function testInvalidQueryResult(mixed $result, string $message): void
+    {
+        [$enrolled] = $this->enrollAndInventory('device-1', 'pc-1');
+        $policy = $this->createPolicy('Encryption');
+
+        if (is_array($result) && ($result['id'] ?? null) === '{policy}') {
+            $result['id'] = $policy->getID();
+        }
+        $data = is_array($result) && !array_is_list($result) ? self::toObject($result) : $result;
+
+        try {
+            (new TaskManager())->handleResult($enrolled, 'query', $data, null);
+            $this->fail('The result should have been refused.');
+        } catch (TaskResultException $e) {
+            $this->assertTrue($e->isClientError());
+            $this->assertSame($message, $e->getMessage());
+        }
+
+        $this->assertSame([], $this->getStoredResults($policy));
     }
 
     public function testInventory(): void
