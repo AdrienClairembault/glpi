@@ -34,15 +34,12 @@
 
 namespace Glpi\Controller\Inventory\V2;
 
-use Glpi\Controller\AbstractController;
 use Glpi\Error\ErrorHandler;
 use Glpi\Http\Firewall;
-use Glpi\Inventory\Conf;
 use Glpi\Inventory\V2\EnrollmentException;
 use Glpi\Inventory\V2\EnrollmentManager;
 use Glpi\Security\Attribute\SecurityStrategy;
 use JsonException;
-use Symfony\Component\HttpFoundation\Exception\ConflictingHeadersException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,7 +47,6 @@ use Symfony\Component\Routing\Attribute\Route;
 use Throwable;
 
 use function Safe\json_decode;
-use function Safe\preg_match;
 
 /**
  * Agent enrollment endpoint.
@@ -66,20 +62,20 @@ use function Safe\preg_match;
  *  - `401`: enrollment refused, the reason is not disclosed but logged in GLPI events;
  *  - `403`: inventory is disabled.
  */
-final class EnrollmentController extends AbstractController
+final class EnrollmentController extends AbstractAgentController
 {
     #[Route("/Inventory/V2/Enroll", name: "glpi_inventory_v2_enroll", methods: ['POST'])]
     #[SecurityStrategy(Firewall::STRATEGY_NO_CHECK)] // Agents are authenticated by their enrollment token
     public function __invoke(Request $request): Response
     {
-        if ((int) (new Conf())->enabled_inventory !== 1) {
-            return new JsonResponse(['error' => 'Inventory is disabled.'], Response::HTTP_FORBIDDEN);
+        if (($response = $this->checkInventoryIsEnabled()) !== null) {
+            return $response;
         }
 
         $deviceid = $this->getDeviceId($request);
         if ($deviceid === null) {
-            return new JsonResponse(
-                ['error' => 'The request body must be a JSON object with a valid "deviceid" string.'],
+            return $this->getErrorResponse(
+                'The request body must be a JSON object with a valid "deviceid" string.',
                 Response::HTTP_BAD_REQUEST
             );
         }
@@ -91,14 +87,10 @@ final class EnrollmentController extends AbstractController
                 $this->getClientIp($request)
             );
         } catch (EnrollmentException) {
-            return new JsonResponse(
-                ['error' => 'Invalid enrollment token.'],
-                Response::HTTP_UNAUTHORIZED,
-                ['WWW-Authenticate' => 'Bearer error="invalid_token"']
-            );
+            return $this->getInvalidTokenResponse('Invalid enrollment token.');
         } catch (Throwable $e) {
             ErrorHandler::logCaughtException($e);
-            return new JsonResponse(['error' => 'Enrollment failed.'], Response::HTTP_INTERNAL_SERVER_ERROR);
+            return $this->getErrorResponse('Enrollment failed.', Response::HTTP_INTERNAL_SERVER_ERROR);
         }
 
         return new JsonResponse(['token' => $inventory_token], Response::HTTP_CREATED);
@@ -118,28 +110,5 @@ final class EnrollmentController extends AbstractController
         }
 
         return $deviceid;
-    }
-
-    private function getBearerToken(Request $request): string
-    {
-        $matches = [];
-        if (preg_match('/^Bearer\s+(?<token>\S+)$/i', (string) $request->headers->get('Authorization'), $matches) !== 1) {
-            return '';
-        }
-
-        return $matches['token'] ?? '';
-    }
-
-    private function getClientIp(Request $request): ?string
-    {
-        try {
-            $ip = $request->getClientIp();
-        } catch (ConflictingHeadersException) {
-            // The trusted proxies headers contain different client IPs.
-            return null;
-        }
-
-        // Once the conflict has been reported, Symfony returns `0.0.0.0` on the next calls on the same request.
-        return $ip !== '0.0.0.0' ? $ip : null;
     }
 }

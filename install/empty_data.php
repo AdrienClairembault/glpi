@@ -43,6 +43,7 @@ use Glpi\Inventory\Conf;
 use Glpi\Inventory\Inventory;
 use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentToken;
+use Glpi\Inventory\V2\Policy;
 use Glpi\Marketplace\Controller;
 use Glpi\RichText\UserMention;
 use Glpi\Socket;
@@ -2141,6 +2142,7 @@ $empty_data_builder = new class {
         $ADDTODISPLAYPREF['Agent'] = [2, 4, 10, 8, 11, 6, 15];
         $ADDTODISPLAYPREF[EnrollmentToken::class] = [80, 3, 4, 5, 6, 7, 8, 9];
         $ADDTODISPLAYPREF[EnrolledAgent::class] = [6, 3, 4, 5, 121];
+        $ADDTODISPLAYPREF[Policy::class] = [3, 16, 19];
         $ADDTODISPLAYPREF['Database'] = [2, 3, 6, 9, 10];
         $ADDTODISPLAYPREF[Socket::class] = [5, 6, 9, 8, 7];
         $ADDTODISPLAYPREF['Cable'] = [4, 31, 6, 15, 24, 8, 10, 13, 14];

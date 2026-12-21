@@ -105,6 +105,16 @@ class SessionManagerTest extends DbTestCase
                 'path'         => $root_doc . '/Inventory/V2/Enroll',
                 'is_stateless' => true,
             ];
+            yield [
+                'root_doc'     => $root_doc,
+                'path'         => $root_doc . '/Inventory/V2/Tasks',
+                'is_stateless' => true,
+            ];
+            yield [
+                'root_doc'     => $root_doc,
+                'path'         => $root_doc . '/Inventory/V2/TaskResult',
+                'is_stateless' => true,
+            ];
             // Inventory configuration is a regular page
             yield [
                 'root_doc'     => $root_doc,

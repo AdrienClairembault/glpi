@@ -33,6 +33,7 @@
 const fs = require('fs');
 const path = require('path');
 const MonacoWebpackPlugin = require('monaco-editor-webpack-plugin');
+const { globSync } = require('glob');
 
 // publicPath must be relative, or overridden at runtime via CFG_GLPI.root_doc (see js/src/vue/app.js)
 const bundles = [
@@ -68,5 +69,37 @@ describe('Webpack publicPath configuration', () => {
 
         const entry_source = fs.readFileSync(path.resolve(__dirname, '../..', entryFile), 'utf8');
         expect(entry_source).toMatch(/__webpack_public_path__\s*=/);
+    });
+});
+
+describe('Monaco editor languages', () => {
+    const root = path.resolve(__dirname, '../..');
+    const config = require('../../.webpack.config.js');
+    // The plugin resolves the configured language names to language definitions
+    const bundled_languages = config.plugins.find((p) => p instanceof MonacoWebpackPlugin).options.languages
+        .map((language) => language.label);
+
+    // `codeField()` Twig macro option, and calls to the editor JS API with a literal language
+    const patterns = [
+        /['"]?\blanguage['"]?\s*:\s*['"]([a-z]+)['"]/g,
+        /\b(?:createEditor|colorizeText|colorizeElement)\([^,()]+,\s*['"]([a-z]+)['"]/g,
+    ];
+    const requested = [];
+    const files = globSync(['templates/**/*.twig', 'js/**/*.{js,vue}'], { cwd: root, ignore: ['js/lib/**'] });
+    for (const file of files) {
+        const source = fs.readFileSync(path.join(root, file), 'utf8');
+        for (const pattern of patterns) {
+            for (const match of source.matchAll(pattern)) {
+                requested.push({ file, language: match[1] });
+            }
+        }
+    }
+
+    test('languages are found', () => {
+        expect(requested.map(({ language }) => language)).toEqual(expect.arrayContaining(['twig', 'sql']));
+    });
+
+    test.each(requested)('$language, requested in $file, is bundled', ({ language }) => {
+        expect(bundled_languages).toContain(language);
     });
 });

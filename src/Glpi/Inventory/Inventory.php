@@ -77,6 +77,7 @@ use Glpi\Inventory\MainAsset\NetworkEquipment;
 use Glpi\Inventory\MainAsset\Unmanaged;
 use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentToken;
+use Glpi\Inventory\V2\Policy;
 use Lockedfield;
 use Log;
 use RecursiveDirectoryIterator;
@@ -603,6 +604,9 @@ class Inventory
         if (EnrolledAgent::canView()) {
             $classes[] = EnrolledAgent::class;
         }
+        if (Policy::canView()) {
+            $classes[] = Policy::class;
+        }
         $links = [];
         foreach ($classes as $class) {
             $label = \htmlescape($class::getTypeName(Session::getPluralNumber()));
@@ -693,6 +697,19 @@ class Inventory
                     'search' => EnrolledAgent::getSearchURL(false),
                 ] + $links,
                 'lists_itemtype' => EnrolledAgent::class,
+            ];
+        }
+
+        if (Policy::canView()) {
+            $menu['options'][Policy::class] = [
+                'icon'  => Policy::getIcon(),
+                'title' => Policy::getTypeName(Session::getPluralNumber()),
+                'page'  => Policy::getSearchURL(false),
+                'links' => [
+                    'add'    => Policy::getFormURL(false),
+                    'search' => Policy::getSearchURL(false),
+                ] + $links,
+                'lists_itemtype' => Policy::class,
             ];
         }
 

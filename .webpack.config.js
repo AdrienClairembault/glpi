@@ -157,7 +157,7 @@ const config = {
         ), // Clean lib dir content
         new MiniCssExtractPlugin(), // Extract styles into CSS files
         new MonacoWebpackPlugin({
-            'languages': ['html', 'javascript', 'typescript', 'json', 'markdown', 'twig', 'css', 'scss', 'shell'],
+            'languages': ['html', 'javascript', 'typescript', 'json', 'markdown', 'twig', 'css', 'scss', 'shell', 'sql'],
             // No hardcoded publicPath: see runtime override in lib/bundles/monaco.js
         }),
         new RtlCssPlugin('[name].rtl.css'), // Generate RTL CSS files

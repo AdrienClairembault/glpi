@@ -70,11 +70,12 @@ export default class MonacoEditor {
         }
         if (!options['_force_default_lang']) {
             // register new language based on existing one's tokenizer
+            // (a language that is not bundled is displayed as plain text)
             window.monaco.languages.register({
                 id: new_lang_id,
-                extensions: existing_lang.extensions,
-                aliases: existing_lang.aliases,
-                mimetypes: existing_lang.mimetypes
+                extensions: existing_lang?.extensions,
+                aliases: existing_lang?.aliases,
+                mimetypes: existing_lang?.mimetypes
             });
             registerNewLangLoaderData();
         }

@@ -3530,6 +3530,23 @@ CREATE TABLE `glpi_inventories_v2s_enrollmenttokens` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 
+### Dump table glpi_inventories_v2s_policies
+
+DROP TABLE IF EXISTS `glpi_inventories_v2s_policies`;
+CREATE TABLE `glpi_inventories_v2s_policies` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) DEFAULT NULL,
+  `query` text,
+  `comment` text,
+  `date_creation` timestamp NULL DEFAULT NULL,
+  `date_mod` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `name` (`name`),
+  KEY `date_creation` (`date_creation`),
+  KEY `date_mod` (`date_mod`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+
+
 ### Dump table glpi_ipaddresses
 
 DROP TABLE IF EXISTS `glpi_ipaddresses`;
