@@ -80,6 +80,7 @@ if (!$DB->tableExists('glpi_inventories_v2s_enrollmenttokens')) {
 if (!$DB->tableExists('glpi_inventories_v2s_enrolledagents')) {
     $query = "CREATE TABLE `glpi_inventories_v2s_enrolledagents` (
         `id` int {$default_key_sign} NOT NULL AUTO_INCREMENT,
+        `deviceid` varchar(255) NOT NULL,
         `agents_id` int {$default_key_sign} NOT NULL DEFAULT '0',
         `inventories_v2s_enrollmenttokens_id` int {$default_key_sign} NOT NULL DEFAULT '0',
         `token_hash` varchar(255) NOT NULL,
@@ -87,6 +88,7 @@ if (!$DB->tableExists('glpi_inventories_v2s_enrolledagents')) {
         `date_mod` timestamp NULL DEFAULT NULL,
         PRIMARY KEY (`id`),
         UNIQUE KEY `token_hash` (`token_hash`),
+        UNIQUE KEY `deviceid` (`deviceid`),
         KEY `agents_id` (`agents_id`),
         KEY `inventories_v2s_enrollmenttokens_id` (`inventories_v2s_enrollmenttokens_id`),
         KEY `date_creation` (`date_creation`),
@@ -96,4 +98,4 @@ if (!$DB->tableExists('glpi_inventories_v2s_enrolledagents')) {
 }
 
 $ADDTODISPLAYPREF[EnrollmentToken::class] = [80, 3, 4, 5, 6, 7, 8, 9];
-$ADDTODISPLAYPREF[EnrolledAgent::class] = [3, 4, 5, 121];
+$ADDTODISPLAYPREF[EnrolledAgent::class] = [6, 3, 4, 5, 121];

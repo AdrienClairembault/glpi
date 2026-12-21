@@ -99,7 +99,7 @@ final class EnrolledAgent extends CommonDBTM
     protected function computeFriendlyName()
     {
         $agent = Agent::getById($this->fields['agents_id'] ?? 0);
-        return $agent instanceof Agent ? $agent->getFriendlyName() : '';
+        return $agent instanceof Agent ? $agent->getFriendlyName() : (string) ($this->fields['deviceid'] ?? '');
     }
 
     public function defineTabs($options = [])
@@ -142,6 +142,15 @@ final class EnrolledAgent extends CommonDBTM
             'field'         => 'id',
             'name'          => __('ID'),
             'datatype'      => 'itemlink',
+            'massiveaction' => false,
+        ];
+
+        $tab[] = [
+            'id'            => 6,
+            'table'         => static::getTable(),
+            'field'         => 'deviceid',
+            'name'          => __('Device ID'),
+            'datatype'      => 'string',
             'massiveaction' => false,
         ];
 
@@ -263,6 +272,7 @@ final class EnrolledAgent extends CommonDBTM
                 'itemtype'      => self::class,
                 'id'            => $data['id'],
                 'link'          => $enrolled->getLink(['forceid' => true]),
+                'deviceid'      => $data['deviceid'],
                 'agent'         => $agent instanceof Agent ? $agent->getLink() : '',
                 'token_hash'    => '<code>' . htmlescape(self::maskHash((string) $data['token_hash'])) . '</code>',
                 'date_creation' => $data['date_creation'],
@@ -275,6 +285,7 @@ final class EnrolledAgent extends CommonDBTM
             'nosort'       => true,
             'columns'      => [
                 'link'          => self::getTypeName(1),
+                'deviceid'      => __('Device ID'),
                 'agent'         => Agent::getTypeName(1),
                 'token_hash'    => __('Token hash'),
                 'date_creation' => __('Enrollment date'),

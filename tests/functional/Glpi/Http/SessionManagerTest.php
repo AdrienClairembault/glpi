@@ -94,6 +94,24 @@ class SessionManagerTest extends DbTestCase
                 'is_stateless' => true,
             ];
 
+            // Inventory endpoints
+            yield [
+                'root_doc'     => $root_doc,
+                'path'         => $root_doc . '/Inventory',
+                'is_stateless' => true,
+            ];
+            yield [
+                'root_doc'     => $root_doc,
+                'path'         => $root_doc . '/Inventory/V2/Enroll',
+                'is_stateless' => true,
+            ];
+            // Inventory configuration is a regular page
+            yield [
+                'root_doc'     => $root_doc,
+                'path'         => $root_doc . '/Inventory/Configuration',
+                'is_stateless' => false,
+            ];
+
             // CalDAV
             yield [
                 'root_doc'     => $root_doc,

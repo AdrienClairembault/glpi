@@ -79,6 +79,7 @@ final class EnrolledAgentTest extends DbTestCase
 
         $hash = hash('sha256', $this->getUniqueString());
         $enrolled = $this->createItem(EnrolledAgent::class, [
+            'deviceid'                            => $agent->fields['deviceid'],
             'agents_id'                           => $agent->getID(),
             EnrollmentToken::getForeignKeyField() => $token->getID(),
             'token_hash'                          => $hash,
@@ -126,10 +127,11 @@ final class EnrolledAgentTest extends DbTestCase
                     'value'      => $enrolled->getID(),
                 ],
             ],
-        ], [3, 4, 5, 121]);
+        ], [6, 3, 4, 5, 121]);
 
         $this->assertSame(1, $data['data']['totalcount']);
         $row = $data['data']['rows'][0];
+        $this->assertStringContainsString($agent->fields['deviceid'], $row[EnrolledAgent::class . '_6']['displayname']);
         $this->assertStringContainsString($agent->fields['name'], $row[EnrolledAgent::class . '_3']['displayname']);
         $this->assertStringContainsString($token->fields['name'], $row[EnrolledAgent::class . '_4']['displayname']);
         $this->assertSame(
@@ -191,6 +193,7 @@ final class EnrolledAgentTest extends DbTestCase
         $this->assertTrue($enrolled->showForm($enrolled->getID()));
         $html = ob_get_clean();
 
+        $this->assertStringContainsString(htmlescape($agent->fields['deviceid']), $html);
         $this->assertStringContainsString($agent->getLinkURL(), $html);
         $this->assertStringContainsString($token->getLinkURL(), $html);
         // Hash is masked

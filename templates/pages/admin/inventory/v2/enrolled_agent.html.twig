@@ -35,8 +35,15 @@
 
 {% block form_fields %}
     {{ fields.htmlField(
+        'deviceid',
+        item.fields['deviceid']|e,
+        __('Device ID'),
+        field_options
+    ) }}
+
+    {{ fields.htmlField(
         'agents_id',
-        agent is not null ? agent.getLink() : '<span class="text-muted">' ~ __('Deleted')|e ~ '</span>',
+        agent is not null ? agent.getLink() : '<span class="text-muted">' ~ __('No inventory received yet')|e ~ '</span>',
         'Agent'|itemtype_name,
         field_options
     ) }}
