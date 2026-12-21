@@ -75,6 +75,7 @@ use Glpi\Inventory\MainAsset\Itemtype;
 use Glpi\Inventory\MainAsset\MainAsset;
 use Glpi\Inventory\MainAsset\NetworkEquipment;
 use Glpi\Inventory\MainAsset\Unmanaged;
+use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentToken;
 use Lockedfield;
 use Log;
@@ -599,6 +600,9 @@ class Inventory
         if (EnrollmentToken::canView()) {
             $classes[] = EnrollmentToken::class;
         }
+        if (EnrolledAgent::canView()) {
+            $classes[] = EnrolledAgent::class;
+        }
         $links = [];
         foreach ($classes as $class) {
             $label = \htmlescape($class::getTypeName(Session::getPluralNumber()));
@@ -677,6 +681,18 @@ class Inventory
                     'search' => EnrollmentToken::getSearchURL(false),
                 ] + $links,
                 'lists_itemtype' => EnrollmentToken::class,
+            ];
+        }
+
+        if (EnrolledAgent::canView()) {
+            $menu['options'][EnrolledAgent::class] = [
+                'icon'  => EnrolledAgent::getIcon(),
+                'title' => EnrolledAgent::getTypeName(Session::getPluralNumber()),
+                'page'  => EnrolledAgent::getSearchURL(false),
+                'links' => [
+                    'search' => EnrolledAgent::getSearchURL(false),
+                ] + $links,
+                'lists_itemtype' => EnrolledAgent::class,
             ];
         }
 

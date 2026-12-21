@@ -119,6 +119,7 @@ final class EnrollmentToken extends CommonDBTM
     {
         $tabs = [];
         $this->addDefaultFormTab($tabs);
+        $this->addStandardTab(EnrolledAgent::class, $tabs, $options);
         $this->addStandardTab(Log::class, $tabs, $options);
 
         return $tabs;

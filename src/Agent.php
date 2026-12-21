@@ -39,6 +39,7 @@ use Glpi\DBAL\QueryFunction;
 use Glpi\Error\ErrorHandler;
 use Glpi\Inventory\Conf;
 use Glpi\Inventory\Inventory;
+use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Plugin\Hooks;
 use Glpi\Toolbox\HttpClient;
 use Glpi\Toolbox\IPUtilities;
@@ -530,6 +531,12 @@ class Agent extends CommonDBTM
     public function prepareInputForUpdate($input)
     {
         return $this->prepareInputs($input);
+    }
+
+    public function cleanDBonPurge()
+    {
+        // Enrollment credentials are meaningless without their agent.
+        (new EnrolledAgent())->deleteByCriteria(['agents_id' => $this->getID()], true);
     }
 
     /**

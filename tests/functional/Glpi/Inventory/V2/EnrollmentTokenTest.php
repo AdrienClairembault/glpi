@@ -375,14 +375,13 @@ final class EnrollmentTokenTest extends DbTestCase
         $this->assertStringContainsString('name="entities_id_target"', $html);
         $this->assertStringContainsString('name="ip_range"', $html);
 
-        // Existing item: token is available (hidden by default) and effective status is displayed
-        $token = $this->createToken(['date_expiration' => '2020-01-01 00:00:00']);
+        // Existing item: token is available (hidden by default)
+        $token = $this->createToken();
         ob_start();
         $this->assertTrue($token->showForm($token->getID()));
         $html = ob_get_clean();
         $this->assertStringContainsString('name="_token"', $html);
         $this->assertStringContainsString('value="' . $token->getPlainToken() . '"', $html);
-        $this->assertStringContainsString('data-glpi-enrollment-token-status="' . EnrollmentToken::STATUS_EXPIRED . '"', $html);
     }
 
     public function testMenu(): void

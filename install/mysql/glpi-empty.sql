@@ -3476,6 +3476,25 @@ CREATE TABLE `glpi_interfacetypes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
 
+### Dump table glpi_inventories_v2s_enrolledagents
+
+DROP TABLE IF EXISTS `glpi_inventories_v2s_enrolledagents`;
+CREATE TABLE `glpi_inventories_v2s_enrolledagents` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `agents_id` int unsigned NOT NULL DEFAULT '0',
+  `inventories_v2s_enrollmenttokens_id` int unsigned NOT NULL DEFAULT '0',
+  `token_hash` varchar(255) NOT NULL,
+  `date_creation` timestamp NULL DEFAULT NULL,
+  `date_mod` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token_hash` (`token_hash`),
+  KEY `agents_id` (`agents_id`),
+  KEY `inventories_v2s_enrollmenttokens_id` (`inventories_v2s_enrollmenttokens_id`),
+  KEY `date_creation` (`date_creation`),
+  KEY `date_mod` (`date_mod`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+
+
 ### Dump table glpi_inventories_v2s_enrollmenttokens
 
 DROP TABLE IF EXISTS `glpi_inventories_v2s_enrollmenttokens`;

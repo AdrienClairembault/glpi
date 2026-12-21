@@ -33,6 +33,7 @@
  */
 
 
+use Glpi\Inventory\V2\EnrolledAgent;
 use Glpi\Inventory\V2\EnrollmentToken;
 
 /**
@@ -76,4 +77,23 @@ if (!$DB->tableExists('glpi_inventories_v2s_enrollmenttokens')) {
     $DB->doQuery($query);
 }
 
+if (!$DB->tableExists('glpi_inventories_v2s_enrolledagents')) {
+    $query = "CREATE TABLE `glpi_inventories_v2s_enrolledagents` (
+        `id` int {$default_key_sign} NOT NULL AUTO_INCREMENT,
+        `agents_id` int {$default_key_sign} NOT NULL DEFAULT '0',
+        `inventories_v2s_enrollmenttokens_id` int {$default_key_sign} NOT NULL DEFAULT '0',
+        `token_hash` varchar(255) NOT NULL,
+        `date_creation` timestamp NULL DEFAULT NULL,
+        `date_mod` timestamp NULL DEFAULT NULL,
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `token_hash` (`token_hash`),
+        KEY `agents_id` (`agents_id`),
+        KEY `inventories_v2s_enrollmenttokens_id` (`inventories_v2s_enrollmenttokens_id`),
+        KEY `date_creation` (`date_creation`),
+        KEY `date_mod` (`date_mod`)
+      ) ENGINE=InnoDB DEFAULT CHARSET={$default_charset} COLLATE={$default_collation} ROW_FORMAT=DYNAMIC";
+    $DB->doQuery($query);
+}
+
 $ADDTODISPLAYPREF[EnrollmentToken::class] = [80, 3, 4, 5, 6, 7, 8, 9];
+$ADDTODISPLAYPREF[EnrolledAgent::class] = [3, 4, 5, 121];

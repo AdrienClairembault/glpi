@@ -1,0 +1,42 @@
+/*!
+ * ---------------------------------------------------------------------
+ *
+ * GLPI - Gestionnaire Libre de Parc Informatique
+ *
+ * http://glpi-project.org
+ *
+ * @copyright 2015-2026 Teclib' and contributors.
+ * @licence   https://www.gnu.org/licenses/gpl-3.0.html
+ *
+ * ---------------------------------------------------------------------
+ *
+ * LICENSE
+ *
+ * This file is part of GLPI.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * ---------------------------------------------------------------------
+ */
+
+
+// Enrolled agents have no name: the search engine forces their ID column (search option 2) into lists.
+// This column is meaningless for users, so it is hidden.
+// Backslashes are doubled twice: the compiler unquotes the value, and an unquoted CSS identifier needs `\\` per backslash.
+form[data-search-itemtype="Glpi\\\\Inventory\\\\V2\\\\EnrolledAgent"] {
+    th[data-searchopt-id="2"],
+    td[data-searchopt-content-id="2"] {
+        display: none;
+    }
+}

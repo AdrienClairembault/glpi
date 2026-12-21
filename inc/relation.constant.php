@@ -74,6 +74,7 @@ use Glpi\Socket;
 $RELATION = [
 
     'glpi_agents' => [
+        '_glpi_inventories_v2s_enrolledagents' => 'agents_id', // purged by Agent::cleanDBonPurge()
         'glpi_refusedequipments' => 'agents_id',
         'glpi_rulematchedlogs'   => 'agents_id',
         'glpi_unmanageds'        => 'agents_id',
@@ -713,6 +714,10 @@ $RELATION = [
         'glpi_devicedrives'       => 'interfacetypes_id',
         'glpi_devicegraphiccards' => 'interfacetypes_id',
         'glpi_deviceharddrives'   => 'interfacetypes_id',
+    ],
+
+    'glpi_inventories_v2s_enrollmenttokens' => [
+        'glpi_inventories_v2s_enrolledagents' => 'inventories_v2s_enrollmenttokens_id',
     ],
 
     'glpi_ipaddresses' => [
